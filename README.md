@@ -41,7 +41,8 @@ just open        # or: xcodegen generate && open MedReminder.xcodeproj
 Written with [Swift Testing](https://developer.apple.com/documentation/testing).
 
 ```bash
-just test-core   # Core package only
+just test-core          # Core package only
+just test-persistence   # Persistence package only
 ```
 
 ---

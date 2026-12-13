@@ -27,5 +27,10 @@ let package = Package(
             ],
             path: "Sources/Persistence"
         ),
+        .testTarget(
+            name: "PersistenceTests",
+            dependencies: ["Persistence"],
+            path: "Tests/PersistenceTests"
+        ),
     ]
 )

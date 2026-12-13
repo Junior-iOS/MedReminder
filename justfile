@@ -25,6 +25,10 @@ lint:
 test-core:
     swift test --package-path Core 2>&1 | grep -E "error|warning|passed|failed|Test run"
 
+# Testa só o pacote Persistence, sem compilar o app
+test-persistence:
+    swift test --package-path Persistence 2>&1 | grep -E "error|warning|passed|failed|Test run"
+
 # Incrementa o build number no project.yml
 bump:
     @echo "🔢 Incrementando build number..."

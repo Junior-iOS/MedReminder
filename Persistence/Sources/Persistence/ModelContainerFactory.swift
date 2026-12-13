@@ -14,6 +14,16 @@ import SwiftData
 /// `inMemory` is what previews and tests use, so they never touch the
 /// user's store on disk.
 public enum ModelContainerFactory {
+    /// Every model the app stores.
+    static var models: [any PersistentModel.Type] {
+        [MedicationEntity.self, DoseLogEntity.self]
+    }
+
+    /// The app's container, with every model.
+    public static func make(inMemory: Bool = false) throws(PersistenceError) -> ModelContainer {
+        try make(for: models, inMemory: inMemory)
+    }
+
     public static func make(
         for models: [any PersistentModel.Type],
         inMemory: Bool = false
