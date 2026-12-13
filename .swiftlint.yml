@@ -1,0 +1,49 @@
+disabled_rules:
+  - line_length
+  - multiple_closures_with_trailing_closure
+  - opening_brace
+
+opt_in_rules:
+  - empty_count
+  - closure_spacing
+  - implicit_optional_initialization
+  - force_unwrapping
+  - indentation_width
+
+trailing_whitespace:
+  severity: warning
+  ignores_empty_lines: false
+
+file_length:
+  warning: 400
+  error: 1200
+
+force_unwrapping:
+  severity: warning
+
+identifier_name:
+  min_length:
+    warning: 2
+    error: 1
+  max_length: 40
+  excluded:
+    - id
+    - vm
+
+indentation_width:
+  severity: warning
+  indentation_width: 4
+  include_comments: false
+
+included:
+  - MedReminder
+  - MedReminderTests
+  - Core/Sources
+  - Core/Tests
+  - DesignSystem/Sources
+  - Persistence/Sources
+
+excluded:
+  - DerivedData
+  - .build
+  - .swiftpm

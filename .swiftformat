@@ -1,0 +1,13 @@
+--indent 4
+--indentcase false
+--trimwhitespace always
+--swiftversion 5.9
+
+--disable redundantSelf
+--disable trailingClosures
+--disable trailingCommas
+--disable wrapMultilineStatementBraces
+
+--exclude DerivedData
+--exclude .build
+--exclude .swiftpm
