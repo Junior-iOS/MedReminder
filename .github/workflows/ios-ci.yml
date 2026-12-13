@@ -1,0 +1,35 @@
+name: iOS CI
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      # Simulator names change with every Xcode release; a fixed destination
+      # would break CI without any change in the app.
+      - name: Build & Test
+        run: |
+          DEVICE=$(xcrun simctl list devices available --json \
+            | jq -r '[.devices[][] | select(.name | startswith("iPhone")) | .name] | first')
+          echo "Running on $DEVICE"
+          xcodebuild \
+            -scheme MedReminder \
+            -destination "platform=iOS Simulator,name=$DEVICE,OS=latest" \
+            test

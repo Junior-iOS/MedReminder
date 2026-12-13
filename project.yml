@@ -1,0 +1,77 @@
+name: MedReminder
+
+options:
+  bundleIdPrefix: com.njdevelopment
+  deploymentTarget:
+    iOS: "18.0"
+
+packages:
+  Core:
+    path: Core
+  DesignSystem:
+    path: DesignSystem
+  Persistence:
+    path: Persistence
+
+settings:
+  base:
+    SWIFT_VERSION: 6.0
+    GENERATE_INFOPLIST_FILE: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    DEVELOPMENT_TEAM: KTUAP2Z2QF
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  MedReminder:
+    type: application
+    platform: iOS
+    preBuildScripts:
+      - name: SwiftLint
+        script: Scripts/swiftlint.sh
+        basedOnDependencyAnalysis: false
+    sources:
+      - path: MedReminder
+        excludes:
+          - "**/.gitkeep"
+      - path: MedReminder/App/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: Core
+      - package: DesignSystem
+      - package: Persistence
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.njdevelopment.MedReminder
+        INFOPLIST_KEY_CFBundleDisplayName: Med Reminder
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+    info:
+      path: MedReminder/App/Info.plist
+      properties:
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleDisplayName: Med Reminder
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations:
+          - en
+          - pt-BR
+
+schemes:
+  MedReminder:
+    build:
+      targets:
+        MedReminder: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: Core/CoreTests
