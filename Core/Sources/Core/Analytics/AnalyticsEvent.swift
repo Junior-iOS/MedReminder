@@ -28,6 +28,10 @@ public enum AnalyticsValue: Sendable, Equatable {
 public enum AnalyticsEvent: Sendable, Equatable {
     case screenViewed(AnalyticsScreen)
     case notificationPermission(granted: Bool)
+    case onboardingCompleted
+    case medicationSaved(isNew: Bool)
+    case medicationDeleted
+    case doseLogged(DoseStatus)
 
     public var name: String {
         switch self {
@@ -35,6 +39,14 @@ public enum AnalyticsEvent: Sendable, Equatable {
             "screen_viewed"
         case .notificationPermission:
             "notification_permission"
+        case .onboardingCompleted:
+            "onboarding_completed"
+        case .medicationSaved:
+            "medication_saved"
+        case .medicationDeleted:
+            "medication_deleted"
+        case .doseLogged:
+            "dose_logged"
         }
     }
 
@@ -44,6 +56,12 @@ public enum AnalyticsEvent: Sendable, Equatable {
             ["screen": .string(screen.rawValue)]
         case let .notificationPermission(granted):
             ["granted": .bool(granted)]
+        case .onboardingCompleted, .medicationDeleted:
+            [:]
+        case let .medicationSaved(isNew):
+            ["is_new": .bool(isNew)]
+        case let .doseLogged(status):
+            ["status": .string(status.rawValue)]
         }
     }
 }
