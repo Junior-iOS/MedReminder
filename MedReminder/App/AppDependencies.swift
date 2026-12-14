@@ -19,6 +19,8 @@ final class AppDependencies {
     let notificationClient: UserNotificationCenterClient
     let reminderScheduler: any DoseReminderScheduling
     let notificationDelegate: NotificationDelegate
+    /// No-op until Firebase arrives in MED-006.
+    let analytics: any AnalyticsTracking = NoOpAnalyticsService()
 
     init() {
         modelContainer = Self.makeContainer()
@@ -31,6 +33,15 @@ final class AppDependencies {
             center: notificationClient
         )
         notificationDelegate = NotificationDelegate(scheduler: reminderScheduler)
+    }
+
+    var features: FeatureDependencies {
+        FeatureDependencies(
+            medications: medicationRepository,
+            doseLogs: doseLogRepository,
+            reminders: reminderScheduler,
+            analytics: analytics
+        )
     }
 
     /// Reschedules reminders; failures are logged and retried on the next call.

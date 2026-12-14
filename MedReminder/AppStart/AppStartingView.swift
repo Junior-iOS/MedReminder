@@ -8,26 +8,29 @@
 import Core
 import SwiftUI
 
-/// Root of the app. Placeholder until the onboarding, lock and tab flows
-/// arrive in later phases.
+/// Root of the app: onboarding on first launch, the tabs afterwards.
 struct AppStartingView: View {
+    @AppStorage(UserDefaultsKey.hasSeenOnboarding) private var hasSeenOnboarding = false
+
+    let dependencies: FeatureDependencies
+
     var body: some View {
-        ContentUnavailableView(
-            Localizable.string("comingSoonTitle"),
-            systemImage: "pills.fill",
-            description: Text(Localizable.string("comingSoonMessage"))
-        )
+        if hasSeenOnboarding {
+            AppTabView(dependencies: dependencies)
+        } else {
+            OnboardingView(dependencies: dependencies)
+        }
     }
 }
 
 #if DEBUG
     #Preview("Light Mode") {
-        AppStartingView()
+        AppStartingView(dependencies: .mock)
             .preferredColorScheme(.light)
     }
 
     #Preview("Dark Mode") {
-        AppStartingView()
+        AppStartingView(dependencies: .mock)
             .preferredColorScheme(.dark)
     }
 #endif
