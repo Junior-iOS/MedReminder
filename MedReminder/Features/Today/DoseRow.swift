@@ -14,16 +14,22 @@ struct DoseRow: View {
     let state: ScheduledDose.State
     let onTake: () -> Void
 
+    /// Fits the "Take" button; grows with Dynamic Type.
+    @ScaledMetric(relativeTo: .subheadline) var trailingColumnWidth: CGFloat = 76
+
     var body: some View {
-        HStack(spacing: Spacing.sm) {
+        // Icon and time line up with the center of the name, even when it wraps.
+        HStack(alignment: .medicationName, spacing: Spacing.sm) {
             Image(icon: state.icon)
                 .font(.title2)
                 .foregroundStyle(state.color)
                 .accessibilityLabel(state.title)
+                .alignmentGuide(.medicationName) { $0[VerticalAlignment.center] }
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(dose.medication.name)
                     .font(.headline)
+                    .alignmentGuide(.medicationName) { $0[VerticalAlignment.center] }
                 Text(dose.medication.dosage)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -31,9 +37,12 @@ struct DoseRow: View {
 
             Spacer()
 
-            VStack(alignment: .trailing, spacing: Spacing.xxs) {
+            // Centered in a fixed-width column: trailing alignment looked off next to
+            // the capsule button, and equal widths keep every row's time aligned.
+            VStack(alignment: .center, spacing: Spacing.xxs) {
                 Text(dose.date, style: .time)
                     .font(.subheadline.monospacedDigit())
+                    .alignmentGuide(.medicationName) { $0[VerticalAlignment.center] }
                 if state == .overdue || state == .upcoming {
                     Button(Localizable.string("doseTake"), action: onTake)
                         .buttonStyle(.borderedProminent)
@@ -44,9 +53,23 @@ struct DoseRow: View {
                         .foregroundStyle(state.color)
                 }
             }
+            .frame(minWidth: trailingColumnWidth)
         }
         .padding(.vertical, Spacing.xxs)
     }
+}
+
+// MARK: - Alignment
+
+private extension VerticalAlignment {
+    /// Center of the medication name, like `centerYAnchor` in UIKit.
+    enum MedicationName: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat {
+            context[VerticalAlignment.center]
+        }
+    }
+
+    static let medicationName = VerticalAlignment(MedicationName.self)
 }
 
 // MARK: - Presentation
@@ -85,6 +108,7 @@ extension ScheduledDose.State {
         List {
             DoseRow(dose: ScheduledDose(medication: .mock, date: .now), state: .upcoming) {}
             DoseRow(dose: ScheduledDose(medication: .mock2, date: .now), state: .overdue) {}
+            DoseRow(dose: ScheduledDose(medication: .longNameMock, date: .now), state: .upcoming) {}
             DoseRow(dose: ScheduledDose(medication: .mock, date: .now, log: .mock), state: .taken) {}
             DoseRow(dose: ScheduledDose(medication: .mock, date: .now, log: .mock2), state: .skipped) {}
         }

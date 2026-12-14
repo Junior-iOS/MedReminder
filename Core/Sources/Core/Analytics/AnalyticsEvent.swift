@@ -32,6 +32,7 @@ public enum AnalyticsEvent: Sendable, Equatable {
     case medicationSaved(isNew: Bool)
     case medicationDeleted
     case doseLogged(DoseStatus)
+    case appLockToggled(enabled: Bool)
 
     public var name: String {
         switch self {
@@ -47,6 +48,8 @@ public enum AnalyticsEvent: Sendable, Equatable {
             "medication_deleted"
         case .doseLogged:
             "dose_logged"
+        case .appLockToggled:
+            "app_lock_toggled"
         }
     }
 
@@ -62,6 +65,8 @@ public enum AnalyticsEvent: Sendable, Equatable {
             ["is_new": .bool(isNew)]
         case let .doseLogged(status):
             ["status": .string(status.rawValue)]
+        case let .appLockToggled(enabled):
+            ["enabled": .bool(enabled)]
         }
     }
 }

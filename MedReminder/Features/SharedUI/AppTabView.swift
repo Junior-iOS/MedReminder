@@ -11,22 +11,26 @@ import SwiftUI
 enum AppTab: Hashable {
     case today
     case medications
+    case settings
 
     var analyticsScreen: AnalyticsScreen {
         switch self {
         case .today: .today
         case .medications: .medications
+        case .settings: .settings
         }
     }
 }
 
 struct AppTabView: View {
-    @State private var selection: AppTab = .today
+    @Environment(AppRouter.self) private var router
 
     let dependencies: FeatureDependencies
 
     var body: some View {
-        TabView(selection: $selection) {
+        @Bindable var router = router
+
+        return TabView(selection: $router.selectedTab) {
             Tab(value: AppTab.today) {
                 TodayView(dependencies: dependencies)
             } label: {
@@ -38,10 +42,16 @@ struct AppTabView: View {
             } label: {
                 Label(Localizable.string("tabMedications"), icon: .pillsFill)
             }
+
+            Tab(value: AppTab.settings) {
+                SettingsView(dependencies: dependencies)
+            } label: {
+                Label(Localizable.string("tabSettings"), icon: .gearshape)
+            }
         }
         // The selected tab is the exact "screen viewed" signal.
-        .task { dependencies.analytics.track(.screenViewed(selection.analyticsScreen)) }
-        .onChange(of: selection) { _, tab in
+        .task { dependencies.analytics.track(.screenViewed(router.selectedTab.analyticsScreen)) }
+        .onChange(of: router.selectedTab) { _, tab in
             dependencies.analytics.track(.screenViewed(tab.analyticsScreen))
         }
     }
@@ -50,5 +60,6 @@ struct AppTabView: View {
 #if DEBUG
     #Preview {
         AppTabView(dependencies: .mock)
+            .environment(AppRouter())
     }
 #endif

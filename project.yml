@@ -49,6 +49,7 @@ targets:
       path: MedReminder/App/Info.plist
       properties:
         ITSAppUsesNonExemptEncryption: false
+        NSFaceIDUsageDescription: Med Reminder uses Face ID to unlock the app.
         CFBundleDisplayName: Med Reminder
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}

@@ -12,6 +12,7 @@ struct MedicationListView: View {
     @State private var viewModel: MedicationListViewModel
     @State private var isAdding = false
     @State private var pendingDeletion: Medication?
+    @State private var path: [Medication.ID] = []
 
     private let dependencies: FeatureDependencies
 
@@ -21,7 +22,7 @@ struct MedicationListView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             content
                 .navigationTitle(Localizable.string("tabMedications"))
                 .navigationDestination(for: Medication.ID.self) { id in
@@ -37,8 +38,13 @@ struct MedicationListView: View {
                     }
                 }
         }
-        // Runs again when coming back from the detail, which may have changed the list.
         .task { await viewModel.load() }
+        // `.task` doesn't run again on pop: reload as soon as the detail, which may
+        // have edited, paused or deleted the medication, is gone.
+        .onChange(of: path) { _, path in
+            guard path.isEmpty else { return }
+            Task { await viewModel.load() }
+        }
         .sheet(isPresented: $isAdding, onDismiss: { Task { await viewModel.load() } }) {
             MedicationFormView(medication: nil, dependencies: dependencies)
         }

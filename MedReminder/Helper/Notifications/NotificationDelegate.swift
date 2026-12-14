@@ -9,13 +9,16 @@ import Core
 import Foundation
 import UserNotifications
 
-/// Shows reminders while the app is open and forwards the notification
-/// buttons to the scheduler, also when the app was launched in background.
+/// Shows reminders while the app is open, opens Today when one is tapped and
+/// forwards the notification buttons to the scheduler, also when the app was
+/// launched in background.
 final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Sendable {
     private let scheduler: any DoseReminderScheduling
+    private let router: AppRouter
 
-    init(scheduler: any DoseReminderScheduling) {
+    init(scheduler: any DoseReminderScheduling, router: AppRouter) {
         self.scheduler = scheduler
+        self.router = router
     }
 
     // MARK: - UNUserNotificationCenterDelegate
@@ -27,13 +30,35 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Se
         [.banner, .list, .sound]
     }
 
-    func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    /// Completion-handler variant on purpose: with the `async` one, the system
+    /// calls its handler off the main thread and UIKit crashes the app.
+    func userNotificationCenter(
+        _: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        // Copy plain values now: the response isn't `Sendable`.
+        let actionIdentifier = response.actionIdentifier
         let content = response.notification.request.content
-        // Tapping the notification itself has no action; it just opens the app.
-        guard let action = ReminderAction(rawValue: response.actionIdentifier),
-              let reminder = ReminderRequest(title: content.title, body: content.body, userInfo: content.userInfo) else {
+        let reminder = ReminderRequest(title: content.title, body: content.body, userInfo: content.userInfo)
+        let completion = Completion(handler: completionHandler)
+
+        Task {
+            await handle(actionIdentifier: actionIdentifier, reminder: reminder)
+            await MainActor.run { completion.handler() }
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func handle(actionIdentifier: String, reminder: ReminderRequest?) async {
+        // Tapping the notification itself: show the day's doses.
+        if actionIdentifier == UNNotificationDefaultActionIdentifier {
+            await router.showToday()
             return
         }
+
+        guard let action = ReminderAction(rawValue: actionIdentifier), let reminder else { return }
 
         do {
             try await scheduler.handle(action, for: reminder)
@@ -41,4 +66,9 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Se
             Log.notifications.error("Notification action failed: \(error.localizedDescription, privacy: .public)")
         }
     }
+}
+
+/// The SDK handler isn't `Sendable`; it's called exactly once, on the main actor.
+private struct Completion: @unchecked Sendable {
+    let handler: () -> Void
 }

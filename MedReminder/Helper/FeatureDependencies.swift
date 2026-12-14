@@ -13,6 +13,8 @@ struct FeatureDependencies: Sendable {
     let doseLogs: any DoseLogRepository
     let reminders: any DoseReminderScheduling
     let analytics: any AnalyticsTracking
+    let profile: any ProfileRepository
+    let biometrics: any BiometricAuthenticating
 }
 
 extension DoseReminderScheduling {
@@ -33,7 +35,9 @@ extension DoseReminderScheduling {
                 medications: MedicationRepositoryMock(),
                 doseLogs: DoseLogRepositoryMock(),
                 reminders: DoseReminderSchedulerMock(),
-                analytics: NoOpAnalyticsService()
+                analytics: NoOpAnalyticsService(),
+                profile: ProfileRepositoryMock(),
+                biometrics: BiometricAuthenticatorMock()
             )
         }
     }

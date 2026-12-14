@@ -15,6 +15,7 @@ struct MedReminderApp: App {
     var body: some Scene {
         WindowGroup {
             AppStartingView(dependencies: appDelegate.dependencies.features)
+                .environment(appDelegate.dependencies.router)
         }
         // Moves the rolling reminder window forward every time the app opens.
         .onChange(of: scenePhase) { _, phase in

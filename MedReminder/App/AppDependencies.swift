@@ -19,8 +19,11 @@ final class AppDependencies {
     let notificationClient: UserNotificationCenterClient
     let reminderScheduler: any DoseReminderScheduling
     let notificationDelegate: NotificationDelegate
+    let router = AppRouter()
     /// No-op until Firebase arrives in MED-006.
     let analytics: any AnalyticsTracking = NoOpAnalyticsService()
+    let profileRepository: any ProfileRepository = FileProfileRepository()
+    let biometrics: any BiometricAuthenticating = LocalBiometricAuthenticator()
 
     init() {
         modelContainer = Self.makeContainer()
@@ -32,7 +35,7 @@ final class AppDependencies {
             doseLogs: doseLogRepository,
             center: notificationClient
         )
-        notificationDelegate = NotificationDelegate(scheduler: reminderScheduler)
+        notificationDelegate = NotificationDelegate(scheduler: reminderScheduler, router: router)
     }
 
     var features: FeatureDependencies {
@@ -40,7 +43,9 @@ final class AppDependencies {
             medications: medicationRepository,
             doseLogs: doseLogRepository,
             reminders: reminderScheduler,
-            analytics: analytics
+            analytics: analytics,
+            profile: profileRepository,
+            biometrics: biometrics
         )
     }
 
