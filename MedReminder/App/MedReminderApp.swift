@@ -9,9 +9,17 @@ import SwiftUI
 
 @main
 struct MedReminderApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some Scene {
         WindowGroup {
             AppStartingView()
+        }
+        // Moves the rolling reminder window forward every time the app opens.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await appDelegate.dependencies.refreshReminders() }
         }
     }
 }

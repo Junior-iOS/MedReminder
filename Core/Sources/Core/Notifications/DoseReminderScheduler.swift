@@ -1,0 +1,208 @@
+//
+//  DoseReminderScheduler.swift
+//  Core
+//
+//  Created by NJ Development on 13/12/26.
+//
+
+import Foundation
+
+public protocol DoseReminderScheduling: Sendable {
+    func authorizationStatus() async -> NotificationAuthorizationStatus
+    /// Asks for permission and tracks the answer. `false` on any failure.
+    func requestAuthorization() async -> Bool
+    /// Makes the pending notifications match the upcoming, unanswered doses.
+    /// Call it after any change to medications or dose logs, and on launch.
+    func reconcile() async throws(ReminderError)
+    /// Answers a notification button.
+    func handle(_ action: ReminderAction, for reminder: ReminderRequest) async throws(ReminderError)
+}
+
+/// Schedules one notification per upcoming dose.
+///
+/// iOS keeps at most 64 pending notifications per app, so only the next
+/// `limit` doses inside a rolling `windowDays` window are scheduled; every
+/// `reconcile()` moves the window forward. The remaining slots are left
+/// for snoozed doses.
+public actor DoseReminderScheduler: DoseReminderScheduling {
+    public static let snoozeInterval: TimeInterval = 10 * 60
+
+    private let medications: any MedicationRepository
+    private let doseLogs: any DoseLogRepository
+    private let center: any NotificationCenterClient
+    private let analytics: any AnalyticsTracking
+    private let calendar: Calendar
+    private let now: @Sendable () -> Date
+    private let windowDays: Int
+    private let limit: Int
+
+    public init(
+        medications: any MedicationRepository,
+        doseLogs: any DoseLogRepository,
+        center: any NotificationCenterClient,
+        analytics: any AnalyticsTracking = NoOpAnalyticsService(),
+        calendar: Calendar = .current,
+        now: @escaping @Sendable () -> Date = { .now },
+        windowDays: Int = 7,
+        limit: Int = 60
+    ) {
+        self.medications = medications
+        self.doseLogs = doseLogs
+        self.center = center
+        self.analytics = analytics
+        self.calendar = calendar
+        self.now = now
+        self.windowDays = windowDays
+        self.limit = limit
+    }
+
+    // MARK: - Authorization
+
+    public func authorizationStatus() async -> NotificationAuthorizationStatus {
+        await center.authorizationStatus()
+    }
+
+    public func requestAuthorization() async -> Bool {
+        let granted: Bool
+        do {
+            granted = try await center.requestAuthorization()
+        } catch {
+            Log.notifications.error("Authorization request failed: \(error.localizedDescription, privacy: .public)")
+            granted = false
+        }
+        analytics.track(.notificationPermission(granted: granted))
+        return granted
+    }
+
+    // MARK: - Reconcile
+
+    public func reconcile() async throws(ReminderError) {
+        let current = now()
+        let window = DateInterval(start: current, duration: TimeInterval(windowDays) * 86400)
+
+        let allMedications: [Medication]
+        let logged: Set<DoseKey>
+        do {
+            allMedications = try await medications.fetchAll()
+            // From a day back, to also catch snoozed doses answered in the app.
+            let logWindow = DateInterval(start: current.addingTimeInterval(-86400), end: window.end)
+            logged = try await Set(doseLogs.logs(in: logWindow).map(DoseKey.init))
+        } catch {
+            Log.notifications.error("Reconcile load failed: \(error.localizedDescription, privacy: .public)")
+            throw .loadFailed
+        }
+
+        let desired = allMedications
+            .flatMap { medication in
+                medication.doses(in: window, calendar: calendar)
+                    .filter { !logged.contains(DoseKey(medicationID: medication.id, scheduledDate: $0)) }
+                    .map { makeRequest(.dose, for: medication, scheduledDate: $0, fireDate: $0) }
+            }
+            .sorted { $0.fireDate < $1.fireDate }
+            .prefix(limit)
+
+        let pending = await center.pendingReminders()
+        let activeIDs = Set(allMedications.filter(\.isActive).map(\.id))
+        let desiredSet = Set(desired)
+        let pendingDoses = Set(pending.filter { $0.kind == .dose })
+
+        // A changed dose (renamed medication, new dosage) differs in content,
+        // so it's removed and added back under the same id.
+        let staleDoses = pendingDoses.subtracting(desiredSet)
+        let staleSnoozes = pending.filter { snooze in
+            snooze.kind == .snooze
+                && (!activeIDs.contains(snooze.medicationID) || logged.contains(DoseKey(snooze)))
+        }
+        await center.removePending(ids: (staleDoses.map(\.id) + staleSnoozes.map(\.id)))
+
+        var failures = 0
+        for request in desired where !pendingDoses.contains(request) {
+            do {
+                try await center.add(request)
+            } catch {
+                failures += 1
+                Log.notifications.error("Add reminder failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+
+        Log.notifications.info("Reconciled: \(desired.count) scheduled, \(staleDoses.count + staleSnoozes.count) removed")
+        if failures > 0 { throw .schedulingFailed }
+    }
+
+    // MARK: - Actions
+
+    public func handle(_ action: ReminderAction, for reminder: ReminderRequest) async throws(ReminderError) {
+        switch action {
+        case .taken:
+            let log = DoseLog(
+                medicationID: reminder.medicationID,
+                scheduledDate: reminder.scheduledDate,
+                status: .taken,
+                loggedAt: now()
+            )
+            do {
+                try await doseLogs.save(log)
+            } catch {
+                Log.notifications.error("Taken from notification failed: \(error.localizedDescription, privacy: .public)")
+                throw .logFailed
+            }
+
+        case .snooze:
+            let snooze = ReminderRequest(
+                kind: .snooze,
+                medicationID: reminder.medicationID,
+                scheduledDate: reminder.scheduledDate,
+                fireDate: now().addingTimeInterval(Self.snoozeInterval),
+                title: reminder.title,
+                body: reminder.body
+            )
+            do {
+                try await center.add(snooze)
+            } catch {
+                Log.notifications.error("Snooze failed: \(error.localizedDescription, privacy: .public)")
+                throw .schedulingFailed
+            }
+        }
+
+        // Also drops the snooze of a dose just taken and moves the window forward.
+        try await reconcile()
+    }
+
+    // MARK: - Helpers
+
+    private func makeRequest(
+        _ kind: ReminderRequest.Kind,
+        for medication: Medication,
+        scheduledDate: Date,
+        fireDate: Date
+    ) -> ReminderRequest {
+        ReminderRequest(
+            kind: kind,
+            medicationID: medication.id,
+            scheduledDate: scheduledDate,
+            fireDate: fireDate,
+            title: medication.name,
+            body: Localizable.string("reminderBody", medication.dosage)
+        )
+    }
+}
+
+// MARK: - DoseKey
+
+private struct DoseKey: Hashable {
+    let medicationID: UUID
+    let scheduledDate: Date
+
+    init(medicationID: UUID, scheduledDate: Date) {
+        self.medicationID = medicationID
+        self.scheduledDate = scheduledDate
+    }
+
+    init(_ log: DoseLog) {
+        self.init(medicationID: log.medicationID, scheduledDate: log.scheduledDate)
+    }
+
+    init(_ reminder: ReminderRequest) {
+        self.init(medicationID: reminder.medicationID, scheduledDate: reminder.scheduledDate)
+    }
+}
