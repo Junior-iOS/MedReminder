@@ -9,6 +9,7 @@ import SwiftUI
 
 /// Every SF Symbol the app uses. A new symbol is a new case.
 public enum Icon: String, Sendable {
+    case applewatch
     case arrowUturnBackward = "arrow.uturn.backward"
     case bellBadge = "bell.badge"
     case bellSlash = "bell.slash"
@@ -18,12 +19,21 @@ public enum Icon: String, Sendable {
     case circle
     case clock
     case exclamationmarkCircleFill = "exclamationmark.circle.fill"
+    case faceid
+    case gearshape
+    case infoCircle = "info.circle"
+    case ipad
+    case iphone
     case listBullet = "list.bullet"
+    case lockFill = "lock.fill"
+    case opticid
     case pauseCircle = "pause.circle"
     case pencil
+    case personCropCircleFill = "person.crop.circle.fill"
     case pillsFill = "pills.fill"
     case playCircle = "play.circle"
     case plus
+    case touchid
     case trash
     case xmarkCircleFill = "xmark.circle.fill"
 }

@@ -36,6 +36,14 @@ public extension Medication {
         isActive: false
     )
 
+    /// Wraps to two lines, for layout checks.
+    static let longNameMock = Medication(
+        name: "Besilato De Levanlodipino",
+        dosage: "10 mg",
+        schedule: .fixedTimes([TimeOfDay(hour: 20)], weekdays: Weekday.everyDay),
+        startDate: Calendar.current.startOfDay(for: .now)
+    )
+
     static let mocks: [Medication] = [.mock, .mock2, .mock3]
 }
 #endif
