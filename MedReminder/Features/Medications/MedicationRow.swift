@@ -11,20 +11,25 @@ import SwiftUI
 
 struct MedicationRow: View {
     let medication: Medication
+    var patient: Patient?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Text(medication.name)
-                    .font(.headline)
+                    .font(.title3.weight(.semibold))
                 Text(medication.dosage)
-                    .font(.subheadline)
+                    .font(.body)
                     .foregroundStyle(.secondary)
             }
 
             Text(medication.statusText ?? medication.schedule.summary)
-                .font(.subheadline)
+                .font(.body)
                 .foregroundStyle(.secondary)
+
+            if let patient {
+                PatientBadge(patient: patient)
+            }
         }
         .padding(.vertical, Spacing.xxs)
     }
@@ -34,7 +39,7 @@ struct MedicationRow: View {
     #Preview {
         List {
             MedicationRow(medication: .mock)
-            MedicationRow(medication: .mock2)
+            MedicationRow(medication: .mock2, patient: .mock)
             MedicationRow(medication: .mock3)
         }
     }

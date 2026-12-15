@@ -16,6 +16,7 @@ public enum Icon: String, Sendable {
     case calendar
     case checkmarkCircleFill = "checkmark.circle.fill"
     case chartBar = "chart.bar"
+    case checkmark
     case circle
     case clock
     case exclamationmarkCircleFill = "exclamationmark.circle.fill"
@@ -29,6 +30,8 @@ public enum Icon: String, Sendable {
     case opticid
     case pauseCircle = "pause.circle"
     case pencil
+    case person2 = "person.2"
+    case personCropCircleBadgePlus = "person.crop.circle.badge.plus"
     case personCropCircleFill = "person.crop.circle.fill"
     case pillsFill = "pills.fill"
     case playCircle = "play.circle"

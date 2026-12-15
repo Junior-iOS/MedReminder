@@ -15,6 +15,7 @@ import SwiftData
 final class AppDependencies {
     let modelContainer: ModelContainer
     let medicationRepository: any MedicationRepository
+    let patientRepository: any PatientRepository
     let doseLogRepository: any DoseLogRepository
     let notificationClient: UserNotificationCenterClient
     let reminderScheduler: any DoseReminderScheduling
@@ -22,16 +23,17 @@ final class AppDependencies {
     let router = AppRouter()
     /// No-op until Firebase arrives in MED-006.
     let analytics: any AnalyticsTracking = NoOpAnalyticsService()
-    let profileRepository: any ProfileRepository = FileProfileRepository()
     let biometrics: any BiometricAuthenticating = LocalBiometricAuthenticator()
 
     init() {
         modelContainer = Self.makeContainer()
         medicationRepository = SwiftDataMedicationRepository(modelContainer: modelContainer)
+        patientRepository = SwiftDataPatientRepository(modelContainer: modelContainer)
         doseLogRepository = SwiftDataDoseLogRepository(modelContainer: modelContainer)
         notificationClient = UserNotificationCenterClient()
         reminderScheduler = DoseReminderScheduler(
             medications: medicationRepository,
+            patients: patientRepository,
             doseLogs: doseLogRepository,
             center: notificationClient
         )
@@ -41,10 +43,10 @@ final class AppDependencies {
     var features: FeatureDependencies {
         FeatureDependencies(
             medications: medicationRepository,
+            patients: patientRepository,
             doseLogs: doseLogRepository,
             reminders: reminderScheduler,
             analytics: analytics,
-            profile: profileRepository,
             biometrics: biometrics
         )
     }

@@ -12,27 +12,31 @@ import SwiftUI
 struct DoseRow: View {
     let dose: ScheduledDose
     let state: ScheduledDose.State
+    var patient: Patient?
     let onTake: () -> Void
 
-    /// Fits the "Take" button; grows with Dynamic Type.
-    @ScaledMetric(relativeTo: .subheadline) var trailingColumnWidth: CGFloat = 76
+    /// Fits the regular-size "Take" button; grows with Dynamic Type.
+    @ScaledMetric(relativeTo: .body) var trailingColumnWidth: CGFloat = 96
 
     var body: some View {
         // Icon and time line up with the center of the name, even when it wraps.
         HStack(alignment: .medicationName, spacing: Spacing.sm) {
             Image(icon: state.icon)
-                .font(.title2)
+                .font(.title)
                 .foregroundStyle(state.color)
                 .accessibilityLabel(state.title)
                 .alignmentGuide(.medicationName) { $0[VerticalAlignment.center] }
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(dose.medication.name)
-                    .font(.headline)
+                    .font(.title3.weight(.semibold))
                     .alignmentGuide(.medicationName) { $0[VerticalAlignment.center] }
                 Text(dose.medication.dosage)
-                    .font(.subheadline)
+                    .font(.body)
                     .foregroundStyle(.secondary)
+                if let patient {
+                    PatientBadge(patient: patient)
+                }
             }
 
             Spacer()
@@ -41,15 +45,15 @@ struct DoseRow: View {
             // the capsule button, and equal widths keep every row's time aligned.
             VStack(alignment: .center, spacing: Spacing.xxs) {
                 Text(dose.date, style: .time)
-                    .font(.subheadline.monospacedDigit())
+                    .font(.body.monospacedDigit())
                     .alignmentGuide(.medicationName) { $0[VerticalAlignment.center] }
                 if state == .overdue || state == .upcoming {
                     Button(Localizable.string("doseTake"), action: onTake)
                         .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
+                        .controlSize(.regular)
                 } else {
                     Text(state.title)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(state.color)
                 }
             }
@@ -107,7 +111,7 @@ extension ScheduledDose.State {
     #Preview {
         List {
             DoseRow(dose: ScheduledDose(medication: .mock, date: .now), state: .upcoming) {}
-            DoseRow(dose: ScheduledDose(medication: .mock2, date: .now), state: .overdue) {}
+            DoseRow(dose: ScheduledDose(medication: .mock2, date: .now), state: .overdue, patient: .mock) {}
             DoseRow(dose: ScheduledDose(medication: .longNameMock, date: .now), state: .upcoming) {}
             DoseRow(dose: ScheduledDose(medication: .mock, date: .now, log: .mock), state: .taken) {}
             DoseRow(dose: ScheduledDose(medication: .mock, date: .now, log: .mock2), state: .skipped) {}

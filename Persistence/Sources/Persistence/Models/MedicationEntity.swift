@@ -15,6 +15,8 @@ final class MedicationEntity {
     var name: String
     var dosage: String
     var notes: String?
+    /// Optional, so stores from before patients existed migrate without a plan.
+    var patientID: UUID?
     /// JSON of `DoseSchedule`: SwiftData can't reliably store enums with associated values.
     var scheduleData: Data
     var startDate: Date
@@ -30,6 +32,7 @@ final class MedicationEntity {
         name: String,
         dosage: String,
         notes: String?,
+        patientID: UUID?,
         scheduleData: Data,
         startDate: Date,
         endDate: Date?,
@@ -40,6 +43,7 @@ final class MedicationEntity {
         self.name = name
         self.dosage = dosage
         self.notes = notes
+        self.patientID = patientID
         self.scheduleData = scheduleData
         self.startDate = startDate
         self.endDate = endDate
@@ -57,6 +61,7 @@ extension MedicationEntity {
             name: medication.name,
             dosage: medication.dosage,
             notes: medication.notes,
+            patientID: medication.patientID,
             scheduleData: Self.encode(medication.schedule),
             startDate: medication.startDate,
             endDate: medication.endDate,
@@ -69,6 +74,7 @@ extension MedicationEntity {
         name = medication.name
         dosage = medication.dosage
         notes = medication.notes
+        patientID = medication.patientID
         scheduleData = try Self.encode(medication.schedule)
         startDate = medication.startDate
         endDate = medication.endDate
@@ -89,6 +95,7 @@ extension MedicationEntity {
             name: name,
             dosage: dosage,
             notes: notes,
+            patientID: patientID,
             schedule: schedule,
             startDate: startDate,
             endDate: endDate,

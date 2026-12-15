@@ -88,6 +88,7 @@ struct MedicationDraftTests {
             name: "Losartan",
             dosage: "50 mg",
             notes: "After breakfast",
+            patientID: UUID(),
             schedule: .fixedTimes([TimeOfDay(hour: 8)], weekdays: [.monday, .friday]),
             startDate: TestCalendar.date(2026, 12, 10),
             endDate: TestCalendar.date(2026, 12, 21),
@@ -100,5 +101,16 @@ struct MedicationDraftTests {
 
         #expect(try draft.lastDay == TestCalendar.date(2026, 12, 20))
         #expect(rebuilt == original)
+    }
+
+    @Test
+    func makeMedication_withoutPatient_leavesPatientIDNil() throws {
+        var draft = try MedicationDraft(startDate: TestCalendar.date(2026, 12, 10))
+        draft.name = "Losartan"
+        draft.dosage = "50 mg"
+
+        let medication = try draft.makeMedication(calendar: TestCalendar.gmt)
+
+        #expect(medication.patientID == nil)
     }
 }

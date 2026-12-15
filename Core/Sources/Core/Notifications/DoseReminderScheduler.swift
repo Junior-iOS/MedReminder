@@ -28,6 +28,7 @@ public actor DoseReminderScheduler: DoseReminderScheduling {
     public static let snoozeInterval: TimeInterval = 10 * 60
 
     private let medications: any MedicationRepository
+    private let patients: (any PatientRepository)?
     private let doseLogs: any DoseLogRepository
     private let center: any NotificationCenterClient
     private let analytics: any AnalyticsTracking
@@ -38,6 +39,7 @@ public actor DoseReminderScheduler: DoseReminderScheduling {
 
     public init(
         medications: any MedicationRepository,
+        patients: (any PatientRepository)? = nil,
         doseLogs: any DoseLogRepository,
         center: any NotificationCenterClient,
         analytics: any AnalyticsTracking = NoOpAnalyticsService(),
@@ -47,6 +49,7 @@ public actor DoseReminderScheduler: DoseReminderScheduling {
         limit: Int = 60
     ) {
         self.medications = medications
+        self.patients = patients
         self.doseLogs = doseLogs
         self.center = center
         self.analytics = analytics
@@ -91,12 +94,14 @@ public actor DoseReminderScheduler: DoseReminderScheduling {
             Log.notifications.error("Reconcile load failed: \(error.localizedDescription, privacy: .public)")
             throw .loadFailed
         }
+        let patientNames = await loadPatientNames()
 
         let desired = allMedications
             .flatMap { medication in
-                medication.doses(in: window, calendar: calendar)
+                let patientName = medication.patientID.flatMap { patientNames[$0] }
+                return medication.doses(in: window, calendar: calendar)
                     .filter { !logged.contains(DoseKey(medicationID: medication.id, scheduledDate: $0)) }
-                    .map { makeRequest(.dose, for: medication, scheduledDate: $0, fireDate: $0) }
+                    .map { makeRequest(.dose, for: medication, patientName: patientName, scheduledDate: $0, fireDate: $0) }
             }
             .sorted { $0.fireDate < $1.fireDate }
             .prefix(limit)
@@ -170,18 +175,31 @@ public actor DoseReminderScheduler: DoseReminderScheduling {
 
     // MARK: - Helpers
 
+    /// Names by patient id. A failure only drops the names from the reminders.
+    private func loadPatientNames() async -> [UUID: String] {
+        guard let patients else { return [:] }
+        do {
+            return try await Dictionary(uniqueKeysWithValues: patients.fetchAll().map { ($0.id, $0.name) })
+        } catch {
+            Log.notifications.error("Reconcile patients load failed: \(error.localizedDescription, privacy: .public)")
+            return [:]
+        }
+    }
+
     private func makeRequest(
         _ kind: ReminderRequest.Kind,
         for medication: Medication,
+        patientName: String?,
         scheduledDate: Date,
         fireDate: Date
     ) -> ReminderRequest {
-        ReminderRequest(
+        let title = patientName.map { Localizable.string("reminderTitleWithPatient", $0, medication.name) } ?? medication.name
+        return ReminderRequest(
             kind: kind,
             medicationID: medication.id,
             scheduledDate: scheduledDate,
             fireDate: fireDate,
-            title: medication.name,
+            title: title,
             body: Localizable.string("reminderBody", medication.dosage)
         )
     }

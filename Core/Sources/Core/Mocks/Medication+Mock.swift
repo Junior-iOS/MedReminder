@@ -22,6 +22,7 @@ public extension Medication {
     static let mock2 = Medication(
         name: "Amoxicilina",
         dosage: "500 mg",
+        patientID: Patient.mock.id,
         schedule: .interval(hours: 8),
         startDate: Calendar.current.startOfDay(for: .now).addingTimeInterval(-2 * 86400 + 7 * 3600),
         endDate: Calendar.current.startOfDay(for: .now).addingTimeInterval(8 * 86400)
@@ -31,6 +32,7 @@ public extension Medication {
     static let mock3 = Medication(
         name: "Vitamina D",
         dosage: "2 drops",
+        patientID: Patient.mock2.id,
         schedule: .fixedTimes([TimeOfDay(hour: 12, minute: 30)], weekdays: [.monday, .wednesday, .friday]),
         startDate: Calendar.current.startOfDay(for: .now).addingTimeInterval(-30 * 86400),
         isActive: false

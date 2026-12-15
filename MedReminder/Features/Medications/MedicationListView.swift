@@ -98,6 +98,13 @@ struct MedicationListView: View {
 
     private var list: some View {
         List {
+            if viewModel.showsPatientFilter {
+                Section {
+                    PatientFilterBar(patients: viewModel.patients, selection: $viewModel.filter)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
             section(Localizable.string("medicationsCurrent"), viewModel.current)
             section(Localizable.string("medicationsInactive"), viewModel.inactive)
         }
@@ -109,7 +116,7 @@ struct MedicationListView: View {
             Section(title) {
                 ForEach(medications) { medication in
                     NavigationLink(value: medication.id) {
-                        MedicationRow(medication: medication)
+                        MedicationRow(medication: medication, patient: viewModel.patient(of: medication))
                     }
                     .swipeActions {
                         Button(role: .destructive) {

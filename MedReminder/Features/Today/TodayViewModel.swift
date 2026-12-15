@@ -15,23 +15,35 @@ final class TodayViewModel {
 
     private(set) var state: ViewState<[ScheduledDose]> = .idle
     private(set) var notificationsDenied = false
+    private(set) var patients: [Patient] = []
+    var filter: PatientFilter = .all
     /// Reference time of the last load, so every row is judged against the same instant.
     private(set) var now: Date
     var errorMessage: String?
 
     private let medications: any MedicationRepository
+    private let patientRepository: any PatientRepository
     private let doseLogs: any DoseLogRepository
     private let reminders: any DoseReminderScheduling
     private let analytics: any AnalyticsTracking
     private let clock: @Sendable () -> Date
     private let calendar: Calendar
 
+    /// Doses of the selected patient, or all of them.
+    var visibleDoses: [ScheduledDose] {
+        doses.filter { filter.includes($0.medication) }
+    }
+
     var takenCount: Int {
-        doses.count(where: { $0.log?.status == .taken })
+        visibleDoses.count(where: { $0.log?.status == .taken })
     }
 
     var totalCount: Int {
-        doses.count
+        visibleDoses.count
+    }
+
+    var showsPatientFilter: Bool {
+        patients.count >= PatientFilter.minimumPatients
     }
 
     private var doses: [ScheduledDose] {
@@ -47,6 +59,7 @@ final class TodayViewModel {
         calendar: Calendar = .current
     ) {
         medications = dependencies.medications
+        patientRepository = dependencies.patients
         doseLogs = dependencies.doseLogs
         reminders = dependencies.reminders
         analytics = dependencies.analytics
@@ -68,6 +81,8 @@ final class TodayViewModel {
         do {
             let medications = try await medications.fetchAll()
             let logs = try await doseLogs.logs(in: window)
+            patients = try await patientRepository.fetchAll()
+            filter = filter.normalized(for: patients)
             state = .loaded(ScheduledDose.list(for: medications, logs: logs, in: window, calendar: calendar))
         } catch {
             Log.app.error("Today load failed: \(error.localizedDescription, privacy: .public)")
@@ -79,6 +94,11 @@ final class TodayViewModel {
 
     func state(of dose: ScheduledDose) -> ScheduledDose.State {
         dose.state(at: now)
+    }
+
+    func patient(of dose: ScheduledDose) -> Patient? {
+        guard let id = dose.medication.patientID else { return nil }
+        return patients.first { $0.id == id }
     }
 
     // MARK: - Actions

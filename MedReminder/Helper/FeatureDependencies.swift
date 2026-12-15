@@ -10,10 +10,10 @@ import Core
 /// What the feature screens need, handed down to build their ViewModels.
 struct FeatureDependencies: Sendable {
     let medications: any MedicationRepository
+    let patients: any PatientRepository
     let doseLogs: any DoseLogRepository
     let reminders: any DoseReminderScheduling
     let analytics: any AnalyticsTracking
-    let profile: any ProfileRepository
     let biometrics: any BiometricAuthenticating
 }
 
@@ -33,10 +33,10 @@ extension DoseReminderScheduling {
         static var mock: FeatureDependencies {
             FeatureDependencies(
                 medications: MedicationRepositoryMock(),
+                patients: PatientRepositoryMock(),
                 doseLogs: DoseLogRepositoryMock(),
                 reminders: DoseReminderSchedulerMock(),
                 analytics: NoOpAnalyticsService(),
-                profile: ProfileRepositoryMock(),
                 biometrics: BiometricAuthenticatorMock()
             )
         }

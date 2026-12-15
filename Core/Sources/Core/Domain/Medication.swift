@@ -14,6 +14,8 @@ public struct Medication: Identifiable, Codable, Hashable, Sendable {
     /// Free text, such as "500 mg" or "2 drops".
     public var dosage: String
     public var notes: String?
+    /// Who takes it. `nil` when the user doesn't track patients.
+    public var patientID: UUID?
     public var schedule: DoseSchedule
     /// Treatment start; also the first dose of an interval schedule.
     public var startDate: Date
@@ -28,6 +30,7 @@ public struct Medication: Identifiable, Codable, Hashable, Sendable {
         name: String,
         dosage: String,
         notes: String? = nil,
+        patientID: UUID? = nil,
         schedule: DoseSchedule,
         startDate: Date,
         endDate: Date? = nil,
@@ -38,6 +41,7 @@ public struct Medication: Identifiable, Codable, Hashable, Sendable {
         self.name = name
         self.dosage = dosage
         self.notes = notes
+        self.patientID = patientID
         self.schedule = schedule
         self.startDate = startDate
         self.endDate = endDate

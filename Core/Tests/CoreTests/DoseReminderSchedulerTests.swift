@@ -27,6 +27,7 @@ struct DoseReminderSchedulerTests {
 
     private func makeSUT(
         medications: MedicationRepositoryMock? = nil,
+        patients: PatientRepositoryMock? = nil,
         logs: DoseLogRepositoryMock = DoseLogRepositoryMock(logs: []),
         center: NotificationCenterClientMock = NotificationCenterClientMock(),
         analytics: any AnalyticsTracking = NoOpAnalyticsService(),
@@ -35,6 +36,7 @@ struct DoseReminderSchedulerTests {
         let now = now
         return DoseReminderScheduler(
             medications: medications ?? MedicationRepositoryMock(medications: [medication]),
+            patients: patients,
             doseLogs: logs,
             center: center,
             analytics: analytics,
@@ -148,6 +150,47 @@ struct DoseReminderSchedulerTests {
 
         // Then
         #expect(await center.pendingReminders().isEmpty)
+    }
+
+    @Test
+    func reconcile_withPatient_putsTheirNameInTheTitle() async throws {
+        // Given
+        let center = NotificationCenterClientMock()
+        let patient = Patient(name: "Lucas")
+        var assigned = medication
+        assigned.patientID = patient.id
+        let sut = makeSUT(
+            medications: MedicationRepositoryMock(medications: [assigned]),
+            patients: PatientRepositoryMock(patients: [patient]),
+            center: center
+        )
+
+        // When
+        try await sut.reconcile()
+
+        // Then
+        let pending = await center.pendingReminders()
+        #expect(pending.count == 14)
+        #expect(pending.allSatisfy { $0.title.hasPrefix("Lucas") && $0.title.hasSuffix("Losartana") })
+    }
+
+    @Test
+    func reconcile_whenPatientsFailToLoad_stillSchedulesWithoutNames() async throws {
+        // Given
+        let center = NotificationCenterClientMock()
+        var assigned = medication
+        assigned.patientID = Patient.mock.id
+        let sut = makeSUT(
+            medications: MedicationRepositoryMock(medications: [assigned]),
+            patients: PatientRepositoryMock(error: .fetchFailed),
+            center: center
+        )
+
+        // When
+        try await sut.reconcile()
+
+        // Then
+        #expect(await center.pendingReminders().allSatisfy { $0.title == "Losartana" })
     }
 
     @Test
