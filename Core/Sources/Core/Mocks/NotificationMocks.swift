@@ -16,6 +16,7 @@
         /// Every request passed to `add`, in order.
         public private(set) var added: [ReminderRequest] = []
         public private(set) var removedIDs: [String] = []
+        public private(set) var delivered: [String: ReminderRequest] = [:]
         public var status: NotificationAuthorizationStatus
         public var grantsAuthorization: Bool
         public var failsToAdd = false
@@ -32,6 +33,12 @@
 
         public func setFailsToAdd(_ fails: Bool) {
             failsToAdd = fails
+        }
+
+        /// Moves a pending request to Notification Center, as when it fires.
+        public func deliver(_ request: ReminderRequest) {
+            pending.removeValue(forKey: request.id)
+            delivered[request.id] = request
         }
 
         // MARK: - NotificationCenterClient
@@ -58,6 +65,14 @@
         public func removePending(ids: [String]) async {
             removedIDs += ids
             ids.forEach { pending.removeValue(forKey: $0) }
+        }
+
+        public func deliveredReminders() async -> [ReminderRequest] {
+            delivered.values.sorted { $0.fireDate < $1.fireDate }
+        }
+
+        public func removeDelivered(ids: [String]) async {
+            ids.forEach { delivered.removeValue(forKey: $0) }
         }
     }
 

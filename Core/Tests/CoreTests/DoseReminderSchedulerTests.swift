@@ -217,6 +217,100 @@ struct DoseReminderSchedulerTests {
         }
     }
 
+    // MARK: - Delivered
+
+    /// Today's 08:00 dose, already in Notification Center.
+    private func deliveredDose(of medication: Medication) throws -> ReminderRequest {
+        let date = try TestCalendar.date(2026, 12, 7, 8)
+        return ReminderRequest(
+            kind: .dose,
+            medicationID: medication.id,
+            scheduledDate: date,
+            fireDate: date,
+            title: medication.name,
+            body: "Time to take 50 mg."
+        )
+    }
+
+    @Test
+    func reconcile_keepsDeliveredReminderOfAValidDose() async throws {
+        // Given
+        let center = NotificationCenterClientMock()
+        let reminder = try deliveredDose(of: medication)
+        await center.deliver(reminder)
+        let sut = makeSUT(center: center)
+
+        // When
+        try await sut.reconcile()
+
+        // Then
+        #expect(await center.deliveredReminders() == [reminder])
+    }
+
+    @Test
+    func reconcile_afterDroppingTheWeekday_clearsItsDeliveredReminder() async throws {
+        // Given
+        let center = NotificationCenterClientMock()
+        await center.deliver(try deliveredDose(of: medication))
+        var edited = medication
+        edited.schedule = .fixedTimes([TimeOfDay(hour: 8), TimeOfDay(hour: 20)], weekdays: Weekday.everyDay.subtracting([.monday]))
+        let sut = makeSUT(medications: MedicationRepositoryMock(medications: [edited]), center: center)
+
+        // When
+        try await sut.reconcile()
+
+        // Then
+        #expect(await center.deliveredReminders().isEmpty)
+    }
+
+    @Test
+    func reconcile_afterDeletingMedication_clearsItsDeliveredReminder() async throws {
+        // Given
+        let center = NotificationCenterClientMock()
+        await center.deliver(try deliveredDose(of: medication))
+        let sut = makeSUT(medications: MedicationRepositoryMock(medications: []), center: center)
+
+        // When
+        try await sut.reconcile()
+
+        // Then
+        #expect(await center.deliveredReminders().isEmpty)
+    }
+
+    @Test
+    func reconcile_afterPausingMedication_clearsItsDeliveredReminder() async throws {
+        // Given
+        let center = NotificationCenterClientMock()
+        await center.deliver(try deliveredDose(of: medication))
+        var paused = medication
+        paused.isActive = false
+        let sut = makeSUT(medications: MedicationRepositoryMock(medications: [paused]), center: center)
+
+        // When
+        try await sut.reconcile()
+
+        // Then
+        #expect(await center.deliveredReminders().isEmpty)
+    }
+
+    @Test
+    func reconcile_afterLoggingTheDose_clearsItsDeliveredReminder() async throws {
+        // Given
+        let center = NotificationCenterClientMock()
+        let reminder = try deliveredDose(of: medication)
+        await center.deliver(reminder)
+        let logs = DoseLogRepositoryMock(logs: [
+            DoseLog(medicationID: medication.id, scheduledDate: reminder.scheduledDate, status: .taken)
+        ])
+        let sut = makeSUT(logs: logs, center: center)
+
+        // When
+        try await sut.reconcile()
+
+        // Then
+        #expect(await center.deliveredReminders().isEmpty)
+    }
+
     // MARK: - Actions
 
     @Test

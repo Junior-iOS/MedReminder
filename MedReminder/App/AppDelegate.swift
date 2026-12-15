@@ -5,6 +5,7 @@
 //  Created by NJ Development on 13/12/26.
 //
 
+import FirebaseServices
 import UIKit
 import UserNotifications
 
@@ -18,6 +19,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _: UIApplication,
         didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        FirebaseBootstrap.configureIfAvailable()
         UNUserNotificationCenter.current().delegate = dependencies.notificationDelegate
         dependencies.notificationClient.registerCategories()
         return true
