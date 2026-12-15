@@ -119,6 +119,7 @@ public actor DoseReminderScheduler: DoseReminderScheduling {
                 && (!activeIDs.contains(snooze.medicationID) || logged.contains(DoseKey(snooze)))
         }
         await center.removePending(ids: (staleDoses.map(\.id) + staleSnoozes.map(\.id)))
+        let clearedCount = await clearObsoleteDelivered(medications: allMedications, logged: logged)
 
         var failures = 0
         for request in desired where !pendingDoses.contains(request) {
@@ -130,7 +131,7 @@ public actor DoseReminderScheduler: DoseReminderScheduling {
             }
         }
 
-        Log.notifications.info("Reconciled: \(desired.count) scheduled, \(staleDoses.count + staleSnoozes.count) removed")
+        Log.notifications.info("Reconciled: \(desired.count) scheduled, \(staleDoses.count + staleSnoozes.count) removed, \(clearedCount) delivered cleared")
         if failures > 0 { throw .schedulingFailed }
     }
 
@@ -174,6 +175,21 @@ public actor DoseReminderScheduler: DoseReminderScheduling {
     }
 
     // MARK: - Helpers
+
+    /// Removes from Notification Center the reminders of doses that no longer
+    /// exist (medication deleted, paused or rescheduled) or were answered in
+    /// the app. A dose can fire seconds before the edit that drops it.
+    private func clearObsoleteDelivered(medications: [Medication], logged: Set<DoseKey>) async -> Int {
+        let byID = Dictionary(uniqueKeysWithValues: medications.map { ($0.id, $0) })
+        let obsolete = await center.deliveredReminders().filter { reminder in
+            guard let medication = byID[reminder.medicationID] else { return true }
+            if logged.contains(DoseKey(reminder)) { return true }
+            let instant = DateInterval(start: reminder.scheduledDate, duration: 1)
+            return !medication.doses(in: instant, calendar: calendar).contains(reminder.scheduledDate)
+        }
+        await center.removeDelivered(ids: obsolete.map(\.id))
+        return obsolete.count
+    }
 
     /// Names by patient id. A failure only drops the names from the reminders.
     private func loadPatientNames() async -> [UUID: String] {

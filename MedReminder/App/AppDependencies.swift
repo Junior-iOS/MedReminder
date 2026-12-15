@@ -6,6 +6,7 @@
 //
 
 import Core
+import FirebaseServices
 import Foundation
 import Persistence
 import SwiftData
@@ -21,8 +22,7 @@ final class AppDependencies {
     let reminderScheduler: any DoseReminderScheduling
     let notificationDelegate: NotificationDelegate
     let router = AppRouter()
-    /// No-op until Firebase arrives in MED-006.
-    let analytics: any AnalyticsTracking = NoOpAnalyticsService()
+    let analytics: any AnalyticsTracking = FirebaseAnalyticsService()
     let biometrics: any BiometricAuthenticating = LocalBiometricAuthenticator()
 
     init() {
@@ -35,7 +35,8 @@ final class AppDependencies {
             medications: medicationRepository,
             patients: patientRepository,
             doseLogs: doseLogRepository,
-            center: notificationClient
+            center: notificationClient,
+            analytics: analytics
         )
         notificationDelegate = NotificationDelegate(scheduler: reminderScheduler, router: router)
     }

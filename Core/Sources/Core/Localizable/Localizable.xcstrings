@@ -1843,13 +1843,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your medications, doses and patients stay on this device. There is no account and nothing is sent to a server."
+            "value": "Your medications, doses and patients stay on this device; there is no account. Only anonymous usage statistics and crash reports are sent, to improve the app."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seus remédios, doses e pacientes ficam neste aparelho. Não há conta e nada é enviado a um servidor."
+            "value": "Seus remédios, doses e pacientes ficam neste aparelho; não há conta. Só estatísticas de uso anônimas e relatórios de erro são enviados, para melhorar o app."
           }
         }
       }
@@ -2479,6 +2479,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Roxo"
+          }
+        }
+      }
+    },
+    "debugCrash": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulate Crash"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simular crash"
+          }
+        }
+      }
+    },
+    "debugCrashConfirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crash Now"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Derrubar agora"
+          }
+        }
+      }
+    },
+    "debugCrashMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app closes now. Crashlytics only records it without the debugger attached, and sends it when the app opens again."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O app fecha agora. O Crashlytics só registra sem o debugger anexado e envia quando o app abrir de novo."
           }
         }
       }

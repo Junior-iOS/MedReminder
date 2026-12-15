@@ -84,4 +84,19 @@ struct UserNotificationCenterClient: NotificationCenterClient {
         guard !ids.isEmpty else { return }
         center.removePendingNotificationRequests(withIdentifiers: ids)
     }
+
+    func deliveredReminders() async -> [ReminderRequest] {
+        await center.deliveredNotifications().compactMap { notification in
+            ReminderRequest(
+                title: notification.request.content.title,
+                body: notification.request.content.body,
+                userInfo: notification.request.content.userInfo
+            )
+        }
+    }
+
+    func removeDelivered(ids: [String]) async {
+        guard !ids.isEmpty else { return }
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
 }

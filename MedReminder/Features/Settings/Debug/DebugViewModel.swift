@@ -73,6 +73,11 @@
         }
 
         /// The root view observes this key and shows the onboarding again.
+        /// Validates Crashlytics end to end; it records only without the debugger.
+        func crash() {
+            fatalError("Crashlytics test crash")
+        }
+
         func resetOnboarding() {
             defaults.set(false, forKey: UserDefaultsKey.hasSeenOnboarding)
             defaults.set(false, forKey: UserDefaultsKey.hasRequestedNotificationPermission)

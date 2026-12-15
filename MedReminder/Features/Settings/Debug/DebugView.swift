@@ -11,6 +11,7 @@
 
     struct DebugView: View {
         @State private var viewModel: DebugViewModel
+        @State private var isConfirmingCrash = false
 
         init(dependencies: FeatureDependencies) {
             _viewModel = State(initialValue: DebugViewModel(dependencies: dependencies))
@@ -38,6 +39,20 @@
                 }
                 Button(Localizable.string("debugResetOnboarding"), role: .destructive) {
                     viewModel.resetOnboarding()
+                }
+                Button(Localizable.string("debugCrash"), role: .destructive) {
+                    isConfirmingCrash = true
+                }
+                .confirmationDialog(
+                    Localizable.string("debugCrash"),
+                    isPresented: $isConfirmingCrash,
+                    titleVisibility: .visible
+                ) {
+                    Button(Localizable.string("debugCrashConfirm"), role: .destructive) {
+                        viewModel.crash()
+                    }
+                } message: {
+                    Text(Localizable.string("debugCrashMessage"))
                 }
             } footer: {
                 if let message = viewModel.message {

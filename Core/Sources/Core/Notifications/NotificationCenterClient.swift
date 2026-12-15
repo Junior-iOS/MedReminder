@@ -29,4 +29,7 @@ public protocol NotificationCenterClient: Sendable {
     /// Replaces a pending request with the same id.
     func add(_ request: ReminderRequest) async throws
     func removePending(ids: [String]) async
+    /// Requests already shown in Notification Center; others are left out.
+    func deliveredReminders() async -> [ReminderRequest]
+    func removeDelivered(ids: [String]) async
 }
