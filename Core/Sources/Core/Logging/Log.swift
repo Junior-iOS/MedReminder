@@ -21,6 +21,8 @@ public enum Log {
     public static let analytics = category("Analytics")
     public static let security = category("Security")
     public static let settings = category("Settings")
+    /// Siri, Shortcuts and widget buttons.
+    public static let intents = category("Intents")
 
     private static func category(_ name: String) -> Logger {
         Logger(subsystem: subsystem, category: name)

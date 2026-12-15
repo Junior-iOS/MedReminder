@@ -17,10 +17,17 @@ struct MedReminderApp: App {
             AppStartingView(dependencies: appDelegate.dependencies.features)
                 .environment(appDelegate.dependencies.router)
         }
-        // Moves the rolling reminder window forward every time the app opens.
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Task { await appDelegate.dependencies.refreshReminders() }
+            switch phase {
+            case .active:
+                // Moves the rolling reminder window forward every time the app opens.
+                Task { await appDelegate.dependencies.refreshReminders() }
+            case .background:
+                // Widgets aren't visible while the app is, so one reload covers every edit.
+                Task { await appDelegate.dependencies.reloadWidgets() }
+            default:
+                break
+            }
         }
     }
 }

@@ -51,11 +51,19 @@ targets:
           - App/GoogleService-Info.plist
       - path: MedReminder/App/PrivacyInfo.xcprivacy
         buildPhase: resources
+      - path: SharedIntents
     dependencies:
       - package: Core
       - package: DesignSystem
       - package: Persistence
       - package: FirebaseServices
+      - target: MedReminderWidgets
+    # The store lives in the App Group, shared with the widget.
+    entitlements:
+      path: MedReminder/App/MedReminder.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.njdevelopment.MedReminder
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.njdevelopment.MedReminder
@@ -83,6 +91,44 @@ targets:
         CFBundleLocalizations:
           - en
           - pt-BR
+
+  MedReminderWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: MedReminderWidgets
+      - path: SharedIntents
+      # A dose taken in the widget must drop its notifications too.
+      - path: MedReminder/Helper/Notifications/UserNotificationCenterClient.swift
+    dependencies:
+      - package: Core
+      - package: DesignSystem
+      - package: Persistence
+    entitlements:
+      path: MedReminderWidgets/MedReminderWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.njdevelopment.MedReminder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.njdevelopment.MedReminder.MedReminderWidgets
+        INFOPLIST_KEY_CFBundleDisplayName: Med Reminder
+        # Must match the app's, or App Store Connect rejects the build.
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+    info:
+      path: MedReminderWidgets/Info.plist
+      properties:
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleDisplayName: Med Reminder
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Without these the extension is English-only, and so is the widget gallery.
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations:
+          - en
+          - pt-BR
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
 schemes:
   MedReminder:
