@@ -28,14 +28,13 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                ProfileSection(viewModel: viewModel)
+                patientsSection
                 securitySection
                 notificationsSection
                 infoSection
                 footNoteSection
             }
             .navigationTitle(Localizable.string("tabSettings"))
-            .scrollDismissesKeyboard(.interactively)
         }
         .task { await viewModel.load() }
         .onChange(of: scenePhase) { _, phase in
@@ -46,6 +45,18 @@ struct SettingsView: View {
     }
 
     // MARK: - Sections
+
+    private var patientsSection: some View {
+        Section {
+            NavigationLink {
+                PatientListView(dependencies: dependencies)
+            } label: {
+                Label(Localizable.string("settingsPatients"), icon: .person2)
+            }
+        } footer: {
+            Text(Localizable.string("settingsPatientsFooter"))
+        }
+    }
 
     private var securitySection: some View {
         Section {

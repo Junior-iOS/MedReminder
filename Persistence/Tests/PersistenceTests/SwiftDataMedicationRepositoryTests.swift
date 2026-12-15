@@ -26,6 +26,7 @@ struct SwiftDataMedicationRepositoryTests {
         Medication(
             name: name,
             dosage: "50 mg",
+            patientID: UUID(),
             schedule: .fixedTimes([TimeOfDay(hour: 8)], weekdays: [.monday]),
             startDate: Date(timeIntervalSince1970: 1_800_000_000),
             endDate: Date(timeIntervalSince1970: 1_810_000_000)

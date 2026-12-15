@@ -52,8 +52,8 @@ struct TodayView: View {
                 icon: .calendar,
                 description: Localizable.string("todayEmptyMessage")
             )
-        case let .loaded(doses):
-            list(doses)
+        case .loaded:
+            list(viewModel.visibleDoses)
         }
     }
 
@@ -61,6 +61,10 @@ struct TodayView: View {
         List {
             if viewModel.notificationsDenied {
                 notificationsOffSection
+            }
+
+            if viewModel.showsPatientFilter {
+                filterSection
             }
 
             Section {
@@ -75,7 +79,7 @@ struct TodayView: View {
     }
 
     private func row(_ dose: ScheduledDose) -> some View {
-        DoseRow(dose: dose, state: viewModel.state(of: dose)) {
+        DoseRow(dose: dose, state: viewModel.state(of: dose), patient: viewModel.patient(of: dose)) {
             Task { await viewModel.log(dose, as: .taken) }
         }
         .swipeActions(edge: .trailing) {
@@ -91,6 +95,14 @@ struct TodayView: View {
                     Label(Localizable.string("doseUndo"), icon: .arrowUturnBackward)
                 }
             }
+        }
+    }
+
+    private var filterSection: some View {
+        Section {
+            PatientFilterBar(patients: viewModel.patients, selection: $viewModel.filter)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
         }
     }
 

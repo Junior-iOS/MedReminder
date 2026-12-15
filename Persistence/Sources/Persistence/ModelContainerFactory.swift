@@ -16,7 +16,7 @@ import SwiftData
 public enum ModelContainerFactory {
     /// Every model the app stores.
     static var models: [any PersistentModel.Type] {
-        [MedicationEntity.self, DoseLogEntity.self]
+        [MedicationEntity.self, DoseLogEntity.self, PatientEntity.self]
     }
 
     /// The app's container, with every model.

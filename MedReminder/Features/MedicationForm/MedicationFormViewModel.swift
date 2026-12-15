@@ -16,9 +16,11 @@ final class MedicationFormViewModel {
     var draft: MedicationDraft
     var errorMessage: String?
     private(set) var isSaving = false
+    private(set) var patients: [Patient] = []
 
     private let original: Medication?
     private let medications: any MedicationRepository
+    private let patientRepository: any PatientRepository
     private let reminders: any DoseReminderScheduling
     private let analytics: any AnalyticsTracking
     private let calendar: Calendar
@@ -33,9 +35,27 @@ final class MedicationFormViewModel {
         original = medication
         draft = medication.map { MedicationDraft(medication: $0, calendar: calendar) } ?? MedicationDraft()
         medications = dependencies.medications
+        patientRepository = dependencies.patients
         reminders = dependencies.reminders
         analytics = dependencies.analytics
         self.calendar = calendar
+    }
+
+    // MARK: - Patients
+
+    func loadPatients() async {
+        do {
+            patients = try await patientRepository.fetchAll()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// A patient created inline from the form becomes the selected one.
+    func didCreate(_ patient: Patient) {
+        patients.append(patient)
+        patients.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        draft.patientID = patient.id
     }
 
     // MARK: - Times

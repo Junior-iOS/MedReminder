@@ -43,6 +43,7 @@ public struct MedicationDraft: Equatable, Sendable {
     public var name = ""
     public var dosage = ""
     public var notes = ""
+    public var patientID: UUID?
     public var scheduleKind: ScheduleKind = .fixedTimes
     public var intervalHours = 8
     public var times: [TimeOfDay] = [TimeOfDay(hour: 8)]
@@ -63,6 +64,7 @@ public struct MedicationDraft: Equatable, Sendable {
         name = medication.name
         dosage = medication.dosage
         notes = medication.notes ?? ""
+        patientID = medication.patientID
         startDate = medication.startDate
         isActive = medication.isActive
 
@@ -133,6 +135,7 @@ public struct MedicationDraft: Equatable, Sendable {
             name: trimmed(name),
             dosage: trimmed(dosage),
             notes: trimmedNotes.isEmpty ? nil : trimmedNotes,
+            patientID: patientID,
             schedule: schedule,
             startDate: start,
             endDate: endDate,

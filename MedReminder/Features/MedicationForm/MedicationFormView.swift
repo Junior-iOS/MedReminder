@@ -10,9 +10,13 @@ import SwiftUI
 
 struct MedicationFormView: View {
     @State private var viewModel: MedicationFormViewModel
+    @State private var isAddingPatient = false
     @Environment(\.dismiss) private var dismiss
 
+    private let dependencies: FeatureDependencies
+
     init(medication: Medication?, dependencies: FeatureDependencies) {
+        self.dependencies = dependencies
         _viewModel = State(initialValue: MedicationFormViewModel(
             medication: medication,
             dependencies: dependencies
@@ -23,6 +27,7 @@ struct MedicationFormView: View {
         NavigationStack {
             Form {
                 medicationSection
+                patientSection
                 ScheduleSection(viewModel: viewModel)
                 durationSection
             }
@@ -44,6 +49,16 @@ struct MedicationFormView: View {
             .errorAlert($viewModel.errorMessage)
         }
         .interactiveDismissDisabled(viewModel.isSaving)
+        .task { await viewModel.loadPatients() }
+        .sheet(isPresented: $isAddingPatient) {
+            PatientFormView(
+                patient: nil,
+                usedColors: viewModel.patients.map(\.color),
+                dependencies: dependencies
+            ) { patient in
+                viewModel.didCreate(patient)
+            }
+        }
     }
 
     // MARK: - Sections
@@ -55,6 +70,27 @@ struct MedicationFormView: View {
             TextField(Localizable.string("formDosage"), text: $viewModel.draft.dosage)
             TextField(Localizable.string("formNotes"), text: $viewModel.draft.notes, axis: .vertical)
                 .lineLimit(1 ... 4)
+        }
+    }
+
+    private var patientSection: some View {
+        Section {
+            if !viewModel.patients.isEmpty {
+                Picker(Localizable.string("formPatient"), selection: $viewModel.draft.patientID) {
+                    Text(Localizable.string("formNoPatient"))
+                        .tag(UUID?.none)
+                    ForEach(viewModel.patients) { patient in
+                        Text(patient.name)
+                            .tag(UUID?.some(patient.id))
+                    }
+                }
+            }
+
+            Button {
+                isAddingPatient = true
+            } label: {
+                Label(Localizable.string("formNewPatient"), icon: .personCropCircleBadgePlus)
+            }
         }
     }
 
