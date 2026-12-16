@@ -44,20 +44,20 @@ enum StoreMigrator {
     /// - Returns: whether a store was moved.
     @discardableResult
     static func migrate(from source: URL, to destination: URL, fileManager: FileManager = .default) throws -> Bool {
-        guard fileManager.fileExists(atPath: source.path()) else { return false }
+        guard fileManager.fileExists(atPath: source.path(percentEncoded: false)) else { return false }
 
         try fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
 
         for suffix in fileSuffixes {
             let target = sibling(of: destination, suffix: suffix)
-            if fileManager.fileExists(atPath: target.path()) {
+            if fileManager.fileExists(atPath: target.path(percentEncoded: false)) {
                 try fileManager.removeItem(at: target)
             }
         }
 
         for suffix in fileSuffixes {
             let file = sibling(of: source, suffix: suffix)
-            guard fileManager.fileExists(atPath: file.path()) else { continue }
+            guard fileManager.fileExists(atPath: file.path(percentEncoded: false)) else { continue }
             try fileManager.moveItem(at: file, to: sibling(of: destination, suffix: suffix))
         }
         return true

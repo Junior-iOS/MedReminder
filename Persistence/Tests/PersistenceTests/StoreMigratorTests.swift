@@ -34,7 +34,7 @@ struct StoreMigratorTests {
     }
 
     private func exists(_ url: URL, suffix: String = "") -> Bool {
-        fileManager.fileExists(atPath: StoreMigrator.sibling(of: url, suffix: suffix).path())
+        fileManager.fileExists(atPath: StoreMigrator.sibling(of: url, suffix: suffix).path(percentEncoded: false))
     }
 
     // MARK: - Tests
@@ -90,6 +90,6 @@ struct StoreMigratorTests {
 
         _ = try ModelContainerFactory.make(at: destination)
 
-        #expect(fileManager.fileExists(atPath: destination.deletingLastPathComponent().path()))
+        #expect(fileManager.fileExists(atPath: destination.deletingLastPathComponent().path(percentEncoded: false)))
     }
 }
