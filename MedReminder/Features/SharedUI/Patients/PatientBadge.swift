@@ -24,23 +24,6 @@ struct PatientBadge: View {
     }
 }
 
-// MARK: - Presentation
-
-extension PatientColor {
-    var color: Color {
-        switch self {
-        case .blue: .blue
-        case .teal: .teal
-        case .green: .green
-        case .yellow: .yellow
-        case .orange: .orange
-        case .red: .red
-        case .pink: .pink
-        case .purple: .purple
-        }
-    }
-}
-
 #if DEBUG
     #Preview {
         VStack(alignment: .leading) {

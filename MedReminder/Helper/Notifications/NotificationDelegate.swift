@@ -15,10 +15,12 @@ import UserNotifications
 final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Sendable {
     private let scheduler: any DoseReminderScheduling
     private let router: AppRouter
+    private let widgets: any WidgetReloading
 
-    init(scheduler: any DoseReminderScheduling, router: AppRouter) {
+    init(scheduler: any DoseReminderScheduling, router: AppRouter, widgets: any WidgetReloading) {
         self.scheduler = scheduler
         self.router = router
+        self.widgets = widgets
     }
 
     // MARK: - UNUserNotificationCenterDelegate
@@ -65,6 +67,8 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Se
         } catch {
             Log.notifications.error("Notification action failed: \(error.localizedDescription, privacy: .public)")
         }
+        // Taken from the notification, often without opening the app.
+        await widgets.reloadAll()
     }
 }
 

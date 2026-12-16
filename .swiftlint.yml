@@ -38,6 +38,8 @@ indentation_width:
 included:
   - MedReminder
   - MedReminderTests
+  - MedReminderWidgets
+  - SharedIntents
   - Core/Sources
   - Core/Tests
   - DesignSystem/Sources
