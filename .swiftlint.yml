@@ -40,6 +40,9 @@ included:
   - MedReminderTests
   - MedReminderWidgets
   - SharedIntents
+  - MedReminderWatch
+  - MedReminderWatchComplication
+  - WatchShared
   - Core/Sources
   - Core/Tests
   - DesignSystem/Sources

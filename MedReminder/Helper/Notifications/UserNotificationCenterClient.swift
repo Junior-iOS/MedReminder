@@ -57,6 +57,7 @@ struct UserNotificationCenterClient: NotificationCenterClient {
             ReminderRequest(
                 title: request.content.title,
                 body: request.content.body,
+                badge: request.content.badge?.intValue,
                 userInfo: request.content.userInfo
             )
         }
@@ -70,6 +71,8 @@ struct UserNotificationCenterClient: NotificationCenterClient {
         content.categoryIdentifier = ReminderRequest.categoryIdentifier
         content.threadIdentifier = request.medicationID.uuidString
         content.userInfo = request.userInfo
+        // No app code runs when it fires, so the icon badge travels with it.
+        content.badge = request.badge.map { NSNumber(value: $0) }
 
         // Wall-clock components, so the dose follows the device's time zone.
         let components = Calendar.current.dateComponents(
@@ -90,6 +93,7 @@ struct UserNotificationCenterClient: NotificationCenterClient {
             ReminderRequest(
                 title: notification.request.content.title,
                 body: notification.request.content.body,
+                badge: notification.request.content.badge?.intValue,
                 userInfo: notification.request.content.userInfo
             )
         }
@@ -98,5 +102,9 @@ struct UserNotificationCenterClient: NotificationCenterClient {
     func removeDelivered(ids: [String]) async {
         guard !ids.isEmpty else { return }
         center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
+
+    func setBadgeCount(_ count: Int) async throws {
+        try await center.setBadgeCount(count)
     }
 }

@@ -22,6 +22,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         FirebaseBootstrap.configureIfAvailable()
         UNUserNotificationCenter.current().delegate = dependencies.notificationDelegate
         dependencies.notificationClient.registerCategories()
+        // Early, so a Watch message that launched the app in background is answered.
+        dependencies.watchSession.activate()
         return true
     }
 }

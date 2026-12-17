@@ -29,7 +29,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Se
         _: UNUserNotificationCenter,
         willPresent _: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        [.banner, .list, .sound, .badge]
     }
 
     /// Completion-handler variant on purpose: with the `async` one, the system

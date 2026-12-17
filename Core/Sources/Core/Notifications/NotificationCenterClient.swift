@@ -32,4 +32,6 @@ public protocol NotificationCenterClient: Sendable {
     /// Requests already shown in Notification Center; others are left out.
     func deliveredReminders() async -> [ReminderRequest]
     func removeDelivered(ids: [String]) async
+    /// The number on the app icon; `0` hides it.
+    func setBadgeCount(_ count: Int) async throws
 }
