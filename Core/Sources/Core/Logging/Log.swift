@@ -23,6 +23,8 @@ public enum Log {
     public static let settings = category("Settings")
     /// Siri, Shortcuts and widget buttons.
     public static let intents = category("Intents")
+    /// WatchConnectivity, on both the phone and the Watch.
+    public static let watch = category("Watch")
 
     private static func category(_ name: String) -> Logger {
         Logger(subsystem: subsystem, category: name)

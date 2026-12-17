@@ -4,6 +4,7 @@ options:
   bundleIdPrefix: com.njdevelopment
   deploymentTarget:
     iOS: "18.0"
+    watchOS: "11.0"
 
 packages:
   Core:
@@ -58,6 +59,7 @@ targets:
       - package: Persistence
       - package: FirebaseServices
       - target: MedReminderWidgets
+      - target: MedReminderWatch
     # The store lives in the App Group, shared with the widget.
     entitlements:
       path: MedReminder/App/MedReminder.entitlements
@@ -130,6 +132,76 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
+  MedReminderWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: MedReminderWatch
+      - path: WatchShared
+    dependencies:
+      - package: Core
+      - target: MedReminderWatchComplication
+    # The Watch's own container, shared with the complication; not the iPhone's.
+    entitlements:
+      path: MedReminderWatch/MedReminderWatch.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.njdevelopment.MedReminder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.njdevelopment.MedReminder.watchkitapp
+        INFOPLIST_KEY_CFBundleDisplayName: Med Reminder
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Must match the app's, or App Store Connect rejects the build.
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+    info:
+      path: MedReminderWatch/Info.plist
+      properties:
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleDisplayName: Med Reminder
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations:
+          - en
+          - pt-BR
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.njdevelopment.MedReminder
+        # Doses come from the iPhone: there is nothing to show without it.
+        WKRunsIndependentlyOfCompanionApp: false
+
+  MedReminderWatchComplication:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: MedReminderWatchComplication
+      - path: WatchShared
+    dependencies:
+      - package: Core
+    entitlements:
+      path: MedReminderWatchComplication/MedReminderWatchComplication.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.njdevelopment.MedReminder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.njdevelopment.MedReminder.watchkitapp.NextDoseComplication
+        INFOPLIST_KEY_CFBundleDisplayName: Med Reminder
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+    info:
+      path: MedReminderWatchComplication/Info.plist
+      properties:
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleDisplayName: Med Reminder
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations:
+          - en
+          - pt-BR
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
 schemes:
   MedReminder:
     build:
@@ -145,3 +217,10 @@ schemes:
       targets:
         - package: Core/CoreTests
         - package: Persistence/PersistenceTests
+
+  MedReminderWatch:
+    build:
+      targets:
+        MedReminderWatch: all
+    run:
+      config: Debug

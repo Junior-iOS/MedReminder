@@ -25,14 +25,38 @@ public struct ReminderRequest: Hashable, Sendable {
     public let fireDate: Date
     public let title: String
     public let body: String
+    /// App icon badge set when the notification fires; `nil` leaves it as is.
+    public let badge: Int?
 
-    public init(kind: Kind, medicationID: UUID, scheduledDate: Date, fireDate: Date, title: String, body: String) {
+    public init(
+        kind: Kind,
+        medicationID: UUID,
+        scheduledDate: Date,
+        fireDate: Date,
+        title: String,
+        body: String,
+        badge: Int? = nil
+    ) {
         self.kind = kind
         self.medicationID = medicationID
         self.scheduledDate = scheduledDate
         self.fireDate = fireDate
         self.title = title
         self.body = body
+        self.badge = badge
+    }
+
+    /// The same request with another badge.
+    func badged(_ count: Int) -> ReminderRequest {
+        ReminderRequest(
+            kind: kind,
+            medicationID: medicationID,
+            scheduledDate: scheduledDate,
+            fireDate: fireDate,
+            title: title,
+            body: body,
+            badge: count
+        )
     }
 
     /// Deterministic, so the same dose always maps to the same notification
@@ -66,7 +90,7 @@ public struct ReminderRequest: Hashable, Sendable {
     }
 
     /// Rebuilds a request from a notification; `nil` for one the app didn't schedule.
-    public init?(title: String, body: String, userInfo: [AnyHashable: Any]) {
+    public init?(title: String, body: String, badge: Int? = nil, userInfo: [AnyHashable: Any]) {
         guard let kind = (userInfo[Key.kind] as? String).flatMap(Kind.init(rawValue:)),
               let medicationID = (userInfo[Key.medicationID] as? String).flatMap(UUID.init(uuidString:)),
               let scheduled = (userInfo[Key.scheduledDate] as? String).flatMap(Double.init),
@@ -78,7 +102,8 @@ public struct ReminderRequest: Hashable, Sendable {
             scheduledDate: Date(timeIntervalSinceReferenceDate: scheduled),
             fireDate: Date(timeIntervalSinceReferenceDate: fire),
             title: title,
-            body: body
+            body: body,
+            badge: badge
         )
     }
 }

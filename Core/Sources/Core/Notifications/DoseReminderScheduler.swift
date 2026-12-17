@@ -88,20 +88,25 @@ public actor DoseReminderScheduler: DoseReminderScheduling {
         do {
             allMedications = try await medications.fetchAll()
             // From a day back, to also catch snoozed doses answered in the app.
-            let logWindow = DateInterval(start: current.addingTimeInterval(-86400), end: window.end)
+            let logStart = min(current.addingTimeInterval(-86400), calendar.startOfDay(for: current))
+            let logWindow = DateInterval(start: logStart, end: window.end)
             logged = try await Set(doseLogs.logs(in: logWindow).map(DoseKey.init))
         } catch {
             Log.notifications.error("Reconcile load failed: \(error.localizedDescription, privacy: .public)")
             throw .loadFailed
         }
         let patientNames = await loadPatientNames()
+        let badges = makeBadgeCounter(medications: allMedications, logged: logged, from: current, to: window.end)
 
         let desired = allMedications
             .flatMap { medication in
                 let patientName = medication.patientID.flatMap { patientNames[$0] }
                 return medication.doses(in: window, calendar: calendar)
                     .filter { !logged.contains(DoseKey(medicationID: medication.id, scheduledDate: $0)) }
-                    .map { makeRequest(.dose, for: medication, patientName: patientName, scheduledDate: $0, fireDate: $0) }
+                    .map {
+                        makeRequest(.dose, for: medication, patientName: patientName, scheduledDate: $0, fireDate: $0)
+                            .badged(badges.count(at: $0))
+                    }
             }
             .sorted { $0.fireDate < $1.fireDate }
             .prefix(limit)
@@ -121,17 +126,14 @@ public actor DoseReminderScheduler: DoseReminderScheduling {
         await center.removePending(ids: (staleDoses.map(\.id) + staleSnoozes.map(\.id)))
         let clearedCount = await clearObsoleteDelivered(medications: allMedications, logged: logged)
 
-        var failures = 0
-        for request in desired where !pendingDoses.contains(request) {
-            do {
-                try await center.add(request)
-            } catch {
-                failures += 1
-                Log.notifications.error("Add reminder failed: \(error.localizedDescription, privacy: .public)")
-            }
-        }
+        let rebadgedSnoozes = rebadged(snoozes: pending.filter { $0.kind == .snooze }, removed: staleSnoozes, badges: badges)
 
-        Log.notifications.info("Reconciled: \(desired.count) scheduled, \(staleDoses.count + staleSnoozes.count) removed, \(clearedCount) delivered cleared")
+        let failures = await add(desired.filter { !pendingDoses.contains($0) } + rebadgedSnoozes)
+
+        let badge = badges.count(at: current)
+        await updateIconBadge(badge)
+
+        Log.notifications.info("Reconciled: \(desired.count) scheduled, \(staleDoses.count + staleSnoozes.count) removed, \(clearedCount) delivered cleared, badge \(badge)")
         if failures > 0 { throw .schedulingFailed }
     }
 
@@ -191,6 +193,49 @@ public actor DoseReminderScheduler: DoseReminderScheduling {
         return obsolete.count
     }
 
+    /// Counts unanswered doses from the start of the day, like Today:
+    /// a dose missed this morning still counts.
+    private func makeBadgeCounter(medications: [Medication], logged: Set<DoseKey>, from date: Date, to end: Date) -> BadgeCounter {
+        let window = DateInterval(start: calendar.startOfDay(for: date), end: end)
+        let dueDates = medications.flatMap { medication in
+            medication.doses(in: window, calendar: calendar)
+                .filter { !logged.contains(DoseKey(medicationID: medication.id, scheduledDate: $0)) }
+        }
+        return BadgeCounter(dueDates: dueDates, calendar: calendar)
+    }
+
+    /// Adds or replaces each request; returns how many failed.
+    private func add(_ requests: [ReminderRequest]) async -> Int {
+        var failures = 0
+        for request in requests {
+            do {
+                try await center.add(request)
+            } catch {
+                failures += 1
+                Log.notifications.error("Add reminder failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        return failures
+    }
+
+    /// Snoozes keep the badge they were added with; the ones still pending
+    /// whose count changed since, with the current one.
+    private func rebadged(snoozes: [ReminderRequest], removed: [ReminderRequest], badges: BadgeCounter) -> [ReminderRequest] {
+        let removedIDs = Set(removed.map(\.id))
+        return snoozes
+            .filter { !removedIDs.contains($0.id) && $0.badge != badges.count(at: $0.fireDate) }
+            .map { $0.badged(badges.count(at: $0.fireDate)) }
+    }
+
+    private func updateIconBadge(_ count: Int) async {
+        do {
+            try await center.setBadgeCount(count)
+        } catch {
+            // The next reconcile or reminder sets it again.
+            Log.notifications.error("Set badge failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     /// Names by patient id. A failure only drops the names from the reminders.
     private func loadPatientNames() async -> [UUID: String] {
         guard let patients else { return [:] }
@@ -218,6 +263,26 @@ public actor DoseReminderScheduler: DoseReminderScheduling {
             title: title,
             body: Localizable.string("reminderBody", medication.dosage)
         )
+    }
+}
+
+// MARK: - BadgeCounter
+
+/// Icon badge at a given moment: the unanswered doses due from the start of
+/// that day up to it. Fixed when a reminder is scheduled, since no app code
+/// runs when it fires.
+struct BadgeCounter {
+    private let dueDates: [Date]
+    private let calendar: Calendar
+
+    init(dueDates: [Date], calendar: Calendar) {
+        self.dueDates = dueDates
+        self.calendar = calendar
+    }
+
+    func count(at date: Date) -> Int {
+        let startOfDay = calendar.startOfDay(for: date)
+        return dueDates.count { $0 >= startOfDay && $0 <= date }
     }
 }
 

@@ -19,3 +19,18 @@ public struct NoOpWidgetReloader: WidgetReloading {
 
     public func reloadAll() async {}
 }
+
+/// Reloads several surfaces in order, e.g. the widgets and the Watch.
+public struct CompositeWidgetReloader: WidgetReloading {
+    private let reloaders: [any WidgetReloading]
+
+    public init(_ reloaders: [any WidgetReloading]) {
+        self.reloaders = reloaders
+    }
+
+    public func reloadAll() async {
+        for reloader in reloaders {
+            await reloader.reloadAll()
+        }
+    }
+}

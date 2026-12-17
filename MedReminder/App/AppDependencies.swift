@@ -22,7 +22,9 @@ final class AppDependencies {
     let notificationClient: UserNotificationCenterClient
     let reminderScheduler: any DoseReminderScheduling
     let notificationDelegate: NotificationDelegate
-    let widgets: any WidgetReloading = WidgetCenterReloader()
+    /// The widgets and the Watch, redrawn together.
+    let widgets: any WidgetReloading
+    let watchSession: PhoneWatchSession
     /// What Siri and Shortcuts use, through `@Dependency`.
     let doseActions: any DoseActing
     let router = AppRouter()
@@ -42,6 +44,17 @@ final class AppDependencies {
             center: notificationClient,
             analytics: analytics
         )
+        let widgetCenter = WidgetCenterReloader()
+        // The Watch's answers reload the widgets only: the session pushes to the Watch itself.
+        watchSession = PhoneWatchSession(handler: WatchRequestHandler(doseActions: DoseActionService(
+            medications: medicationRepository,
+            patients: patientRepository,
+            doseLogs: doseLogRepository,
+            reminders: reminderScheduler,
+            widgets: widgetCenter,
+            analytics: analytics
+        )))
+        widgets = CompositeWidgetReloader([widgetCenter, watchSession])
         notificationDelegate = NotificationDelegate(scheduler: reminderScheduler, router: router, widgets: widgets)
         let doseActions: any DoseActing = DoseActionService(
             medications: medicationRepository,

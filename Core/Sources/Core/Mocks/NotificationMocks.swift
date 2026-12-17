@@ -17,6 +17,8 @@
         public private(set) var added: [ReminderRequest] = []
         public private(set) var removedIDs: [String] = []
         public private(set) var delivered: [String: ReminderRequest] = [:]
+        /// Last value passed to `setBadgeCount`; `nil` if never called.
+        public private(set) var badgeCount: Int?
         public var status: NotificationAuthorizationStatus
         public var grantsAuthorization: Bool
         public var failsToAdd = false
@@ -73,6 +75,10 @@
 
         public func removeDelivered(ids: [String]) async {
             ids.forEach { delivered.removeValue(forKey: $0) }
+        }
+
+        public func setBadgeCount(_ count: Int) async throws {
+            badgeCount = count
         }
     }
 
